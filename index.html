@@ -176,6 +176,10 @@
       <input id="port" placeholder="22" value="22">
     </div>
     <div class="field">
+      <label>WebSocket URL</label>
+      <input id="wsurl" placeholder="auto (same-origin)" title="Override WebSocket URL, e.g. wss://129.80.7.65/web-ssh/ssh">
+    </div>
+    <div class="field">
       <label>Username</label>
       <input id="user" placeholder="root">
     </div>
@@ -234,6 +238,7 @@
   const keyfileEl = document.getElementById('keyfile');
   const keyfileNameEl = document.getElementById('keyfile-name');
   const passphraseEl = document.getElementById('passphrase');
+  const wsurlEl = document.getElementById('wsurl');
   const btnConnect = document.getElementById('btn-connect');
   const btnDisconnect = document.getElementById('btn-disconnect');
   const statusDot = document.getElementById('status-dot');
@@ -434,6 +439,8 @@
     const WS_BACKEND_URL = null; // e.g. 'wss://web-ssh-client.onrender.com' or null for same-origin
 
     function getWsUrl() {
+      const manual = wsurlEl.value.trim();
+      if (manual) return manual;
       const stored = localStorage.getItem('ws_backend_url');
       const base = WS_BACKEND_URL || stored || null;
       if (base) {
