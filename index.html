@@ -423,6 +423,7 @@
     }
 
     setStatus('connecting', 'Connecting…');
+    toast('Opening WebSocket…');
     btnConnect.disabled = true;
 
     // WebSocket backend URL. Defaults to same-origin (works when index.html and server.js
