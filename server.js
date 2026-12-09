@@ -47,7 +47,7 @@ app.get('/health', (_req, res) => {
  * WebSocket endpoint: /ssh
  *
  * Client protocol (JSON text frames):
- *   { type: 'connect', host, port, username, password }
+ *   { type: 'connect', host, port, username, password, privateKey, passphrase }
  *   { type: 'disconnect' }
  *   { type: 'resize', cols, rows }
  *
@@ -147,6 +147,8 @@ app.ws('/ssh', (ws, req) => {
     const port = parseInt(msg.port || 22, 10);
     const username = msg.username;
     const password = msg.password;
+    const privateKey = msg.privateKey;
+    const passphrase = msg.passphrase;
 
     if (!host || !username) {
       return send({ type: 'error', message: 'Host and username are required' });
@@ -205,16 +207,25 @@ app.ws('/ssh', (ws, req) => {
       cleanup();
     });
 
+    // Build ssh2 connect config with key-based auth support.
+    const connectConfig = {
+      host,
+      port,
+      username,
+      readyTimeout: 30000,
+      // Accept any host key (personal tool). Pin known_hosts for production use.
+      hostVerifier: () => true,
+    };
+
+    if (privateKey) {
+      connectConfig.privateKey = privateKey;
+      if (passphrase) connectConfig.passphrase = passphrase;
+    } else {
+      connectConfig.password = password;
+    }
+
     try {
-      ssh.connect({
-        host,
-        port,
-        username,
-        password,
-        readyTimeout: 30000,
-        // Accept any host key (personal tool). Pin known_hosts for production use.
-        hostVerifier: () => true,
-      });
+      ssh.connect(connectConfig);
     } catch (err) {
       ssh = null;
       send({ type: 'error', message: err.message });

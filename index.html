@@ -181,7 +181,13 @@
     </div>
     <div class="field">
       <label>Password</label>
-      <input id="pass" type="password" placeholder="password">
+      <input id="pass" type="password" placeholder="password (if not using key)">
+    </div>
+    <div class="field">
+      <label>Private Key</label>
+      <input id="keyfile" type="file" accept=".pem,.key,.ppk,.txt" style="padding: 6px;">
+      <div id="keyfile-name" style="font-size: 11px; color: var(--muted); margin-top: 4px;"></div>
+      <input id="passphrase" type="password" placeholder="key passphrase (optional)" style="margin-top: 6px;">
     </div>
     <div class="actions">
       <button class="primary" id="btn-connect">Connect</button>
@@ -225,6 +231,9 @@
   const portEl = document.getElementById('port');
   const userEl = document.getElementById('user');
   const passEl = document.getElementById('pass');
+  const keyfileEl = document.getElementById('keyfile');
+  const keyfileNameEl = document.getElementById('keyfile-name');
+  const passphraseEl = document.getElementById('passphrase');
   const btnConnect = document.getElementById('btn-connect');
   const btnDisconnect = document.getElementById('btn-disconnect');
   const statusDot = document.getElementById('status-dot');
@@ -384,11 +393,29 @@
     return term;
   }
 
+  // Private key file handler — reads the file as text.
+  let privateKeyText = '';
+  keyfileEl.addEventListener('change', function () {
+    const file = keyfileEl.files[0];
+    if (!file) {
+      privateKeyText = '';
+      keyfileNameEl.textContent = '';
+      return;
+    }
+    keyfileNameEl.textContent = file.name;
+    const reader = new FileReader();
+    reader.onload = function (e) {
+      privateKeyText = e.target.result;
+    };
+    reader.readAsText(file);
+  });
+
   function connect() {
     const host = hostEl.value.trim();
     const port = parseInt(portEl.value || '22', 10);
     const username = userEl.value.trim();
     const password = passEl.value;
+    const passphrase = passphraseEl.value;
 
     if (!host || !username) {
       toast('Enter host and username');
@@ -418,13 +445,19 @@
     ws.binaryType = 'arraybuffer';
 
     ws.onopen = function () {
-      ws.send(JSON.stringify({
+      const connectMsg = {
         type: 'connect',
         host: host,
         port: port,
         username: username,
-        password: password,
-      }));
+      };
+      if (privateKeyText) {
+        connectMsg.privateKey = privateKeyText;
+        if (passphrase) connectMsg.passphrase = passphrase;
+      } else {
+        connectMsg.password = password;
+      }
+      ws.send(JSON.stringify(connectMsg));
     };
 
     ws.onmessage = function (event) {
