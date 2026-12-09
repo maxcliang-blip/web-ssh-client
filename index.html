@@ -431,12 +431,16 @@
     // To point at a separate backend, run in the browser console before connecting:
     //   localStorage.ws_backend_url = 'https://web-ssh-client.onrender.com'
     // or edit WS_BACKEND_URL below.
-    const WS_BACKEND_URL = 'https://hub.laxmiang.work.gd/web-ssh'; // e.g. 'https://web-ssh-client.onrender.com'
+    const WS_BACKEND_URL = null; // e.g. 'wss://web-ssh-client.onrender.com' or null for same-origin
 
     function getWsUrl() {
       const stored = localStorage.getItem('ws_backend_url');
       const base = WS_BACKEND_URL || stored || null;
-      if (base) return base.replace(/\/$/, '') + '/ssh';
+      if (base) {
+        // Convert https:// → wss://, http:// → ws:// for WebSocket compatibility
+        const wsBase = base.replace(/^https:/i, 'wss:').replace(/^http:/i, 'ws:');
+        return wsBase.replace(/\/$/, '') + '/ssh';
+      }
       const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
       return protocol + '//' + location.host + '/ssh';
     }
