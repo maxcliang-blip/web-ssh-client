@@ -441,10 +441,30 @@
     }
 
     const url = getWsUrl();
+    console.log('[WebSSH] Connecting to:', url);
+    // Warn about mixed content: HTTP page cannot open WSS
+    if (location.protocol === 'http:' && url.startsWith('wss:')) {
+      console.warn('[WebSSH] Mixed content: HTTP page trying to open WSS. This will be blocked by browsers.');
+      toast('Mixed content: HTTPS required for WebSocket. Reload via HTTPS.');
+      return;
+    }
     ws = new WebSocket(url);
     ws.binaryType = 'arraybuffer';
 
+    ws.onerror = function (err) {
+      console.error('[WebSSH] WebSocket error:', err);
+      toast('WebSocket connection failed. Check console (F12) for details.');
+    };
+
+    ws.onclose = function (e) {
+      console.log('[WebSSH] WebSocket closed:', e.code, e.reason);
+      if (e.code !== 1000) {
+        toast('Connection closed unexpectedly (' + e.code + ')');
+      }
+    };
+
     ws.onopen = function () {
+      console.log('[WebSSH] WebSocket connected');
       const connectMsg = {
         type: 'connect',
         host: host,
